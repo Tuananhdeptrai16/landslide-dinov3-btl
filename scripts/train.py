@@ -187,10 +187,11 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--band_mode", type=str, default="all_14", choices=["rgb", "s2_12", "all_14"])
     p.add_argument("--val_ratio", type=float, default=0.15)
     # Model
-    p.add_argument("--model_type", type=str, required=True, choices=["unet_resnet", "dinov3"])
+    p.add_argument("--model_type", type=str, required=True, choices=["unet_resnet", "dinov3", "ms_only"])
     p.add_argument("--backbone", type=str, default="vit_small_patch16_dinov3.lvd1689m")
     p.add_argument("--img_size", type=int, default=256)
     p.add_argument("--fusion_type", type=str, default="cross_attn", choices=["none", "cross_attn", "concat"])
+    p.add_argument("--attn_radius", type=int, default=None, help="Chebyshev radius for local cross-attn (R3': 1)")
     p.add_argument("--freeze_backbone", action="store_true")
     p.add_argument("--unfreeze_last_k", type=int, default=0, help="Unfreeze last K ViT blocks (R7)")
     p.add_argument("--no_dinov2_fallback", action="store_true")
@@ -264,9 +265,18 @@ def main() -> None:
                 "freeze_backbone": args.freeze_backbone,
                 "unfreeze_last_k": args.unfreeze_last_k,
                 "fusion_type": args.fusion_type,
+                "attn_radius": args.attn_radius,
                 "allow_dinov2_fallback": not args.no_dinov2_fallback,
             }
         )
+    elif args.model_type == "ms_only":
+        model_kwargs = {
+            "in_channels": in_channels,
+            "num_classes": 2,
+            "embed_dim": 384,
+            "decoder_dim": 256,
+            "grid_size": 16,
+        }
 
     model = build_model(args.model_type, **model_kwargs).to(device)
     effective_backbone = getattr(model, "effective_backbone", args.backbone)

@@ -85,9 +85,18 @@ def main() -> None:
                 "freeze_backbone": cfg.get("freeze_backbone", True),
                 "unfreeze_last_k": cfg.get("unfreeze_last_k", 0),
                 "fusion_type": cfg.get("fusion_type", "cross_attn"),
+                "attn_radius": cfg.get("attn_radius", None),
                 "allow_dinov2_fallback": False,
             }
         )
+    elif cfg["model_type"] == "ms_only":
+        model_kwargs = {
+            "in_channels": in_channels,
+            "num_classes": 2,
+            "embed_dim": 384,
+            "decoder_dim": 256,
+            "grid_size": 16,
+        }
 
     model = build_model(cfg["model_type"], **model_kwargs).to(device)
     model.load_state_dict(ckpt["model_state_dict"])

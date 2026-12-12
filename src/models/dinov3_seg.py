@@ -22,7 +22,7 @@ Architecture options:
 
 from __future__ import annotations
 
-from typing import Sequence
+from typing import Dict, Optional, Sequence, Tuple
 
 import timm
 import torch
@@ -78,10 +78,21 @@ class SmallMSCNN(nn.Module):
 class CrossAttentionFusion(nn.Module):
     """
     Cross-Attention token fusion: Q = RGB tokens (DINOv3), K/V = MS tokens (SmallMSCNN).
+    When `radius` is set (e.g., radius=1 for R3'), applies a Chebyshev-distance local
+    attention mask on the (h, w) token grid so each RGB token only attends to nearby MS tokens.
     """
 
-    def __init__(self, embed_dim: int, num_heads: int = 8, dropout: float = 0.1) -> None:
+    def __init__(
+        self,
+        embed_dim: int,
+        num_heads: int = 8,
+        dropout: float = 0.1,
+        radius: Optional[int] = None,
+    ) -> None:
         super().__init__()
+        self.radius = radius
+        self._mask_cache: Dict[Tuple[int, int, str], torch.Tensor] = {}
+
         # Pick valid head count dividing embed_dim
         while embed_dim % num_heads != 0 and num_heads > 1:
             num_heads //= 2
@@ -103,15 +114,30 @@ class CrossAttentionFusion(nn.Module):
             nn.Dropout(dropout),
         )
 
+    def _get_local_mask(self, h: int, w: int, device: torch.device) -> torch.Tensor:
+        key = (h, w, str(device))
+        if key not in self._mask_cache:
+            ys = torch.arange(h, device=device)
+            xs = torch.arange(w, device=device)
+            gy, gx = torch.meshgrid(ys, xs, indexing="ij")
+            gy = gy.reshape(-1)
+            gx = gx.reshape(-1)
+            dist = torch.maximum((gy[:, None] - gy[None, :]).abs(), (gx[:, None] - gx[None, :]).abs())
+            # True = masked / blocked in nn.MultiheadAttention
+            self._mask_cache[key] = dist > int(self.radius)
+        return self._mask_cache[key]
+
     def forward(self, f_rgb: torch.Tensor, f_ms: torch.Tensor) -> torch.Tensor:
         b, d, h, w = f_rgb.shape
         q = f_rgb.flatten(2).transpose(1, 2)     # [B, HW, D]
         kv = f_ms.flatten(2).transpose(1, 2)     # [B, HW, D]
 
+        attn_mask = self._get_local_mask(h, w, f_rgb.device) if self.radius is not None else None
         attn_out, _ = self.cross_attn(
             query=self.norm_q(q),
             key=self.norm_kv(kv),
             value=self.norm_kv(kv),
+            attn_mask=attn_mask,
             need_weights=False,
         )
         x = q + attn_out
@@ -192,7 +218,8 @@ class DINOv3SegmentationModel(nn.Module):
         pretrained: bool = True,
         freeze_backbone: bool = True,
         unfreeze_last_k: int = 0,
-        fusion_type: str = "cross_attn",  # "none" (R2), "cross_attn" (R3,R5,R6,R7), "concat" (R4)
+        fusion_type: str = "cross_attn",  # "none" (R2), "cross_attn" (R3,R3',R5,R6,R7), "concat" (R4,R8)
+        attn_radius: Optional[int] = None,  # Chebyshev radius for local cross-attn (R3': radius=1)
         decoder_dim: int = 256,
         rgb_indices: Sequence[int] = (3, 2, 1),
         allow_dinov2_fallback: bool = True,
@@ -200,6 +227,7 @@ class DINOv3SegmentationModel(nn.Module):
         super().__init__()
         self.in_channels = in_channels
         self.fusion_type = fusion_type.lower()
+        self.attn_radius = attn_radius
         self.rgb_indices = list(rgb_indices)
         self.freeze_backbone = freeze_backbone
         self.unfreeze_last_k = unfreeze_last_k
@@ -251,7 +279,9 @@ class DINOv3SegmentationModel(nn.Module):
             self.fusion = None
         elif self.fusion_type == "cross_attn":
             self.ms_branch = SmallMSCNN(in_channels=in_channels, embed_dim=embed_dim)
-            self.fusion = CrossAttentionFusion(embed_dim=embed_dim, num_heads=8)
+            self.fusion = CrossAttentionFusion(
+                embed_dim=embed_dim, num_heads=8, radius=attn_radius
+            )
         elif self.fusion_type == "concat":
             self.ms_branch = SmallMSCNN(in_channels=in_channels, embed_dim=embed_dim)
             self.fusion = ConcatFusion(embed_dim=embed_dim)
@@ -322,3 +352,37 @@ class DINOv3SegmentationModel(nn.Module):
             fused = f_rgb
 
         return self.decoder(fused, target_size=orig_size)
+
+
+class MSOnlySegmentationModel(nn.Module):
+    """
+    R9 Ablation: SmallMSCNN (14ch) + SimpleConvDecoder WITHOUT DINOv3 backbone.
+    Directly quantifies how much DINOv3 contributes to R4 (Concat).
+    """
+
+    def __init__(
+        self,
+        in_channels: int = 14,
+        num_classes: int = 2,
+        embed_dim: int = 384,
+        decoder_dim: int = 256,
+        grid_size: int = 16,
+        **kwargs,
+    ) -> None:
+        super().__init__()
+        self.in_channels = in_channels
+        self.grid_size = grid_size
+        self.effective_backbone = "ms_cnn_only"
+        self.img_size = 128
+
+        self.ms_branch = SmallMSCNN(in_channels=in_channels, embed_dim=embed_dim)
+        self.decoder = SimpleConvDecoder(
+            in_channels=embed_dim,
+            hidden_dim=decoder_dim,
+            num_classes=num_classes,
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        orig_size = x.shape[-2:]
+        f_ms = self.ms_branch(x, target_hw=(self.grid_size, self.grid_size))
+        return self.decoder(f_ms, target_size=orig_size)
