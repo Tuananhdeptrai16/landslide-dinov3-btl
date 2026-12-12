@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Data & Checkpoints
+data/
+outputs/checkpoints/
+*.pth
+*.pt
+*.ckpt
+*.h5
+*.zip
+
+# OS & Editors
+.DS_Store
+.vscode/
+.idea/
+kaggle.json
