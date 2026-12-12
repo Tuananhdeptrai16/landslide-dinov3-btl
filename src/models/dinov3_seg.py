@@ -283,7 +283,7 @@ class DINOv3SegmentationModel(nn.Module):
             mod = getattr(self.backbone, norm_attr, None)
             if mod is None and hasattr(self.backbone, "model"):
                 mod = getattr(self.backbone.model, norm_attr, None)
-            if mod is not None:
+            if isinstance(mod, nn.Module):
                 for p in mod.parameters():
                     p.requires_grad = True
 
