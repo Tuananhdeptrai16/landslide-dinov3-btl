@@ -55,6 +55,12 @@ def seed_everything(seed: int) -> None:
     torch.backends.cudnn.benchmark = False
 
 
+def seed_worker(worker_id: int) -> None:
+    worker_seed = torch.initial_seed() % (2**32)
+    np.random.seed(worker_seed)
+    random.seed(worker_seed)
+
+
 def save_training_curves(history: List[Dict[str, float]], out_path: str) -> None:
     epochs = [h["epoch"] for h in history]
     train_loss = [h["train_loss"] for h in history]
@@ -231,13 +237,18 @@ def main() -> None:
         stats_path=args.stats_path, augment=False, file_pairs=val_pairs,
     )
 
+    dl_generator = torch.Generator()
+    dl_generator.manual_seed(args.seed)
+
     train_loader = DataLoader(
         train_ds, batch_size=args.batch_size, shuffle=True,
         num_workers=args.num_workers, pin_memory=use_amp, drop_last=True,
+        worker_init_fn=seed_worker, generator=dl_generator,
     )
     val_loader = DataLoader(
         val_ds, batch_size=args.batch_size, shuffle=False,
         num_workers=args.num_workers, pin_memory=use_amp,
+        worker_init_fn=seed_worker,
     )
 
     model_kwargs = {

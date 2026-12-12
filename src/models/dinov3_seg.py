@@ -287,6 +287,13 @@ class DINOv3SegmentationModel(nn.Module):
                 for p in mod.parameters():
                     p.requires_grad = True
 
+    def train(self, mode: bool = True) -> "DINOv3SegmentationModel":
+        super().train(mode)
+        # Keep fully frozen backbone in eval() so DropPath/Dropout stay disabled
+        if self.freeze_backbone and self.unfreeze_last_k == 0:
+            self.backbone.eval()
+        return self
+
     def _extract_rgb(self, x: torch.Tensor) -> torch.Tensor:
         if x.shape[1] == 3:
             return x

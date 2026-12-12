@@ -64,13 +64,17 @@ def resolve_band_indices(band_mode: str | Sequence[int]) -> List[int]:
 
 
 def load_channel_stats(stats_path: Optional[str]) -> Tuple[np.ndarray, np.ndarray]:
-    if stats_path and os.path.isfile(stats_path):
-        with open(stats_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        mean = np.array(data["mean"], dtype=np.float32)
-        std = np.array(data["std"], dtype=np.float32)
-        std = np.where(std < 1e-6, 1.0, std)
-        return mean, std
+    if stats_path:
+        if os.path.isfile(stats_path):
+            with open(stats_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            mean = np.array(data["mean"], dtype=np.float32)
+            std = np.array(data["std"], dtype=np.float32)
+            std = np.where(std < 1e-6, 1.0, std)
+            return mean, std
+        print(
+            f"[WARNING] stats_path '{stats_path}' not found; falling back to DEFAULT_MEAN_14/STD_14."
+        )
     return DEFAULT_MEAN_14.copy(), DEFAULT_STD_14.copy()
 
 
