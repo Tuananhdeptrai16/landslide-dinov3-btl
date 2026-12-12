@@ -81,6 +81,16 @@ python scripts/train.py --img_dir $IMG_DIR --mask_dir $MASK_DIR --stats_path $ST
   --exp_name R7_dino_ms14_finetune2 --run_desc "Fine-tune last 2 DINO blocks + Cross-Attn"
 ```
 
+### Lệnh đánh giá (Eval) độc lập từ `best.pth`
+```bash
+# Đánh giá lại trên đúng tập Val (dùng chung split seed=42)
+python scripts/eval.py \
+  --checkpoint outputs/R3_dino_ms14_cross_attn/best.pth \
+  --img_dir $IMG_DIR --mask_dir $MASK_DIR --stats_path $STATS --split val
+
+# (Nếu có tập Test có nhãn) đổi --split all và trỏ --img_dir/--mask_dir sang thư mục test
+```
+
 ### Xuất bảng tổng hợp & 8 ảnh dự đoán (4 đúng, 4 sai) cho mỗi Run
 ```bash
 python scripts/aggregate_results.py --exp_root outputs
