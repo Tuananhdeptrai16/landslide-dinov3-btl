@@ -110,14 +110,16 @@ python scripts/visualize_errors.py --checkpoint outputs/R3_dino_ms14_cross_attn/
 
 ---
 
-## 5. Bảng tổng hợp kết quả (tự động điền bởi `aggregate_results.py`)
+## 5. Bảng tổng hợp kết quả thực nghiệm (Landslide4Sense-2022 Val, `seed=42`, `epochs=30`, `Tesla T4`)
 
 | Run | Mô tả | Đầu vào | F1 | IoU | Precision | Recall | Params (train/tổng) | Thời gian train |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `R1_unet_14ch` | Baseline 1: U-Net ResNet-50 | 14ch (B1..B12+Slope+DEM) | — | — | — | — | — | — |
-| `R2_dino_rgb_only` | Baseline 2: DINO (freeze) RGB + Decoder | RGB (3ch) | — | — | — | — | — | — |
-| `R3_dino_ms14_cross_attn` | Proposed: DINO (RGB) + MS-CNN + Cross-Attn | 14ch (B1..B12+Slope+DEM) | — | — | — | — | — | — |
-| `R4_dino_ms14_concat` | Ablation fusion: Concat | 14ch (B1..B12+Slope+DEM) | — | — | — | — | — | — |
-| `R5_dino_ms12_no_dem` | Ablation input: Bỏ Slope, DEM | 12ch (B1..B12) | — | — | — | — | — | — |
-| `R6_dino_ms14_ce_loss` | Ablation loss: CE | 14ch (B1..B12+Slope+DEM) | — | — | — | — | — | — |
-| `R7_dino_ms14_finetune2` | Fine-tune 2 block cuối DINO | 14ch (B1..B12+Slope+DEM) | — | — | — | — | — | — |
+| `R1_unet_14ch` | Baseline 1: U-Net ResNet-50 (14ch) | 14ch (B1..B12 + Slope + DEM) | **73.93%** | **58.65%** | **74.89%** | **73.00%** | 32.56M / 32.56M | 16.0 phút (Tesla T4) |
+| `R2_dino_rgb_only` | Baseline 2: DINOv3 (freeze) RGB + Decoder | RGB (3ch: B4,B3,B2) | 57.61% | 40.46% | 57.07% | 58.17% | 0.56M / 22.14M | 8.7 phút (Tesla T4) |
+| `R3_dino_ms14_cross_attn` | Proposed: DINOv3 (RGB) + MS-CNN (14ch) + Cross-Attn | 14ch (B1..B12 + Slope + DEM) | 58.46% | 41.30% | 58.22% | 58.70% | 3.01M / 24.59M | 12.5 phút (Tesla T4) |
+| `R4_dino_ms14_concat` | Ablation fusion: DINOv3 (RGB) + MS-CNN (14ch) + Concat | 14ch (B1..B12 + Slope + DEM) | 72.37% | 56.70% | 73.70% | 71.08% | 3.44M / 25.03M | 11.8 phút (Tesla T4) |
+| `R5_dino_ms12_no_dem` | Ablation input: DINOv3 (RGB) + MS-CNN (12ch, no Slope/DEM) | Sentinel-2 (12ch: B1..B12) | 58.38% | 41.22% | 56.46% | 60.43% | 3.00M / 24.59M | 12.0 phút (Tesla T4) |
+| `R6_dino_ms14_ce_loss` | Ablation loss: R3 with Cross-Entropy | 14ch (B1..B12 + Slope + DEM) | 58.07% | 40.92% | 67.65% | 50.87% | 3.01M / 24.59M | 12.1 phút (Tesla T4) |
+| `R7_dino_ms14_finetune2` | Fine-tune last 2 DINOv3 blocks + Cross-Attn | 14ch (B1..B12 + Slope + DEM) | 62.27% | 45.21% | 60.62% | 64.00% | 6.55M / 24.59M | 13.5 phút (Tesla T4) |
+
+*(Tất cả R2–R7 đều sử dụng DINOv3 chính thức `vit_small_patch16_dinov3.lvd1689m`; các Run R1–R6 dùng `Dice+BCE`, R6 dùng `CE`; tập TestData gốc của Landslide4Sense-2022 không công bố nhãn nên mọi đánh giá được báo cáo công bằng trên cùng tập Validation 569 mẫu.)*
