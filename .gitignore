@@ -20,3 +20,4 @@ outputs/checkpoints/
 .vscode/
 .idea/
 kaggle.json
+drive_upload_ready/
