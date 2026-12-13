@@ -133,3 +133,21 @@ python scripts/visualize_errors.py --checkpoint outputs/R3_dino_ms14_cross_attn/
 | `R4_dino_ms14_concat` | 72.37% | 7.14% | **-65.23%** | Phụ thuộc trực tiếp & rất mạnh vào nhánh MS + địa hình |
 
 *(Tất cả R2–R8 đều sử dụng DINOv3 chính thức `vit_small_patch16_dinov3.lvd1689m`; các Run dùng `Dice+BCE` trừ R6 dùng `CE`; tập TestData gốc của Landslide4Sense-2022 không công bố nhãn nên mọi đánh giá được báo cáo công bằng trên cùng tập Validation 569 mẫu.)*
+
+
+---
+
+## 6. Thí nghiệm mở rộng R10 — DINOv3 SAT-493M (`exp/dinov3-sat493m`)
+
+Nhằm kiểm chứng xem việc thay DINOv3 pre-train trên ảnh web (`LVD-1689M`) bằng bản pre-train chuyên biệt trên **493 triệu ảnh vệ tinh (`vit_large_patch16_dinov3.sat493m`)** kết hợp `Concat` và mở khóa 2 block cuối (`--unfreeze_last_k 2`) có xóa bỏ được domain gap hay không, thí nghiệm **R10** đã được chạy theo đúng quy ước chuẩn (`seed=42`, split `3.230/569`, 30 epochs, `Dice+BCE`, `Tesla T4`, `batch_size=8`):
+
+| Run | Mô tả | F1 | IoU | Precision | Recall | Params (train/tổng) | Thời gian train |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `R1_unet_14ch` | Baseline 1: U-Net ResNet-50 (14ch) | **73.93%** | **58.65%** | 74.89% | 73.00% | 32.56M / 32.56M | 16.0 phút (Tesla T4) |
+| `R9_ms14_only` | Chỉ MS-CNN 14ch + Decoder (không DINO) | 73.59% | 58.22% | 73.68% | **73.51%** | **1.82M / 1.82M** | **9.4 phút (Tesla T4)** |
+| **`R10_dinov3_sat493m_concat_ft2`** | **DINOv3 SAT-493M (ViT-L) + Concat + FT-2** | **72.73%** | **57.14%** | **75.19%** | 70.42% | 40.68M / 318.57M | 44.6 phút (Tesla T4) |
+| `R4_dino_ms14_concat` | DINOv3 Web `lvd1689m` (ViT-S) + Concat | 72.37% | 56.70% | 73.70% | 71.08% | 3.44M / 25.03M | 11.8 phút (Tesla T4) |
+| `R7_dino_ms14_finetune2` | DINOv3 Web `lvd1689m` + Cross-Attn + FT-2 | 62.27% | 45.21% | 60.62% | 64.00% | 6.55M / 24.59M | 13.5 phút (Tesla T4) |
+
+- **Kết luận R10:** R10 hội tụ rất nhanh ngay Epoch 1 (`65.27%` F1 vs `44–49%`) và đạt **Precision cao nhất toàn bảng (`75.19%`)**, giảm báo động giả rõ rệt; tuy nhiên trên ảnh patch $128 \times 128$ (10m/pixel), chi phí `318.57M` tham số (`44.6 phút`) vẫn chưa vượt qua `R1` (`73.93%`) và `R9` (`73.59%`).
+- **Tài liệu & Kết quả R10:** Xem đầy đủ trong [BaoCao_KetQua_R10_DINOv3_SAT493M.pdf](BaoCao_KetQua_R10_DINOv3_SAT493M.pdf) và thư mục [outputs/R10_dinov3_sat493m_concat_ft2](outputs/R10_dinov3_sat493m_concat_ft2).

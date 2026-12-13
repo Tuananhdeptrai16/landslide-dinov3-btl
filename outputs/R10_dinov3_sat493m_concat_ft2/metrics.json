@@ -1,0 +1,20 @@
+{
+  "run": "R10_dinov3_sat493m_concat_ft2",
+  "run_desc": "DINOv3 SAT-493M (ViT-L) + MS-CNN (14ch) + Concat + FT-2",
+  "input_desc": "14ch (B1..B12 + Slope + DEM)",
+  "effective_backbone": "vit_large_patch16_dinov3.sat493m",
+  "loss": "dice_bce",
+  "seed": 42,
+  "best_epoch": 27,
+  "val_f1": 0.72726,
+  "val_iou": 0.57141,
+  "val_miou": 0.77938,
+  "val_precision": 0.75191,
+  "val_recall": 0.70417,
+  "trainable_params": 40681666,
+  "total_params": 318568642,
+  "trainable_params_m": 40.682,
+  "total_params_m": 318.569,
+  "train_time_min": 44.61,
+  "gpu_name": "Tesla T4"
+}

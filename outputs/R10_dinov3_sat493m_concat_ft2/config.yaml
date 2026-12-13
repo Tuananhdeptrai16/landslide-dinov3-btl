@@ -1,0 +1,39 @@
+img_dir: data/landslide4sense/TrainData/img
+mask_dir: data/landslide4sense/TrainData/mask
+stats_path: outputs/train_stats.json
+band_mode: all_14
+val_ratio: 0.15
+model_type: dinov3
+backbone: vit_large_patch16_dinov3.sat493m
+img_size: 256
+fusion_type: concat
+attn_radius: null
+freeze_backbone: true
+unfreeze_last_k: 2
+no_dinov2_fallback: true
+no_pretrained: false
+loss: dice_bce
+epochs: 30
+batch_size: 8
+lr: 0.0003
+backbone_lr_mult: 0.1
+weight_decay: 0.01
+warmup_epochs: 3
+num_workers: 2
+seed: 42
+exp_name: R10_dinov3_sat493m_concat_ft2
+run_desc: DINOv3 SAT-493M (ViT-L) + MS-CNN (14ch) + Concat + FT-2
+output_dir: outputs
+effective_backbone: vit_large_patch16_dinov3.sat493m
+effective_img_size: 256
+optimizer: AdamW
+scheduler: WarmupCosine
+threshold: 0.5
+gpu_name: Tesla T4
+command: python scripts/train.py --img_dir data/landslide4sense/TrainData/img --mask_dir
+  data/landslide4sense/TrainData/mask --stats_path outputs/train_stats.json --model_type
+  dinov3 --backbone vit_large_patch16_dinov3.sat493m --band_mode all_14 --img_size
+  256 --fusion_type concat --freeze_backbone --unfreeze_last_k 2 --no_dinov2_fallback
+  --loss dice_bce --epochs 30 --batch_size 8 --lr 3e-4 --backbone_lr_mult 0.1 --seed
+  42 --exp_name R10_dinov3_sat493m_concat_ft2 --run_desc 'DINOv3 SAT-493M (ViT-L)
+  + MS-CNN (14ch) + Concat + FT-2'
