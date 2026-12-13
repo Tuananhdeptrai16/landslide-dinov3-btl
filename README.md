@@ -117,12 +117,19 @@ python scripts/visualize_errors.py --checkpoint outputs/R3_dino_ms14_cross_attn/
 | `R1_unet_14ch` | Baseline 1: U-Net ResNet-50 (14ch) | 14ch (B1..B12 + Slope + DEM) | **73.93%** | **58.65%** | **74.89%** | 73.00% | 32.56M / 32.56M | 16.0 phút (Tesla T4) |
 | `R2_dino_rgb_only` | Baseline 2: DINOv3 (freeze) RGB + Decoder | RGB (3ch: B4,B3,B2) | 57.61% | 40.46% | 57.07% | 58.17% | 0.56M / 22.14M | 8.7 phút (Tesla T4) |
 | `R3_dino_ms14_cross_attn` | Proposed: DINOv3 (RGB) + MS-CNN (14ch) + Global Cross-Attn | 14ch (B1..B12 + Slope + DEM) | 58.46% | 41.30% | 58.22% | 58.70% | 3.01M / 24.59M | 12.5 phút (Tesla T4) |
-| `R3p_cross_attn_local` | **Fix R3':** DINOv3 (RGB) + MS-CNN (14ch) + **Local Cross-Attn (r=1)** | 14ch (B1..B12 + Slope + DEM) | **67.48%** | 50.92% | 68.74% | 66.27% | 3.01M / 24.59M | 13.6 phút (Tesla T4) |
+| `R3p_cross_attn_local` | **Fix R3':** DINOv3 (RGB) + MS-CNN (14ch) + **Local Cross-Attn (r=1)** | 14ch (B1..B12 + Slope + DEM) | **67.48%** | 50.92% | 68.74% | 66.27% | 3.01M / 24.59M | 12.6 phút (Tesla T4) |
 | `R4_dino_ms14_concat` | Ablation fusion: DINOv3 (RGB) + MS-CNN (14ch) + Concat | 14ch (B1..B12 + Slope + DEM) | 72.37% | 56.70% | 73.70% | 71.08% | 3.44M / 25.03M | 11.8 phút (Tesla T4) |
 | `R5_dino_ms12_no_dem` | Ablation input (trên R3): MS-CNN 12ch (bỏ Slope/DEM) | Sentinel-2 (12ch: B1..B12) | 58.38% | 41.22% | 56.46% | 60.43% | 3.00M / 24.59M | 12.0 phút (Tesla T4) |
 | `R6_dino_ms14_ce_loss` | Ablation loss: R3 với Cross-Entropy (CE) | 14ch (B1..B12 + Slope + DEM) | 58.07% | 40.92% | 67.65% | 50.87% | 3.01M / 24.59M | 12.1 phút (Tesla T4) |
 | `R7_dino_ms14_finetune2` | Fine-tune 2 block cuối DINOv3 + Global Cross-Attn | 14ch (B1..B12 + Slope + DEM) | 62.27% | 45.21% | 60.62% | 64.00% | 6.55M / 24.59M | 13.5 phút (Tesla T4) |
-| `R8_dino_ms12_concat` | **Ablation địa hình (trên R4):** Concat 12ch (bỏ Slope/DEM) | Sentinel-2 (12ch: B1..B12) | 69.45% | 53.20% | 70.66% | 68.28% | 3.44M / 25.03M | 11.2 phút (Tesla T4) |
-| `R9_ms14_only` | **Ablation backbone:** Chỉ MS-CNN (14ch) + Decoder (không DINOv3) | 14ch (B1..B12 + Slope + DEM) | **73.59%** | **58.22%** | 73.68% | **73.51%** | **1.82M / 1.82M** | **9.7 phút (Tesla T4)** |
+| `R8_dino_ms12_concat` | **Ablation địa hình (trên R4):** Concat 12ch (bỏ Slope/DEM) | Sentinel-2 (12ch: B1..B12) | 69.45% | 53.20% | 70.66% | 68.28% | 3.44M / 25.03M | 11.1 phút (Tesla T4) |
+| `R9_ms14_only` | **Ablation backbone:** Chỉ MS-CNN (14ch) + Decoder (không DINOv3) | 14ch (B1..B12 + Slope + DEM) | **73.59%** | **58.22%** | 73.68% | **73.51%** | **1.82M / 1.82M** | **9.4 phút (Tesla T4)** |
+
+### Kết quả kiểm chứng nhánh MS (`scripts/check_ms_usage.py` — xáo trộn `roll(1, dims=0)`)
+
+| Run | Normal F1 | Rolled MS F1 | Delta F1 | Kết luận |
+| :--- | :---: | :---: | :---: | :--- |
+| `R3_dino_ms14_cross_attn` | 58.46% | 49.09% | **-9.37%** | Chủ yếu đi qua đường tắt `q` (RGB), dùng MS yếu & nhiễu |
+| `R4_dino_ms14_concat` | 72.37% | 7.14% | **-65.23%** | Phụ thuộc trực tiếp & rất mạnh vào nhánh MS + địa hình |
 
 *(Tất cả R2–R8 đều sử dụng DINOv3 chính thức `vit_small_patch16_dinov3.lvd1689m`; các Run dùng `Dice+BCE` trừ R6 dùng `CE`; tập TestData gốc của Landslide4Sense-2022 không công bố nhãn nên mọi đánh giá được báo cáo công bằng trên cùng tập Validation 569 mẫu.)*
